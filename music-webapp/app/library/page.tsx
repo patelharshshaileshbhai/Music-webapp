@@ -34,20 +34,20 @@ export default function LibraryPage() {
   if (!session) return null
 
   return (
-    <div className="min-h-screen p-8">
+    <div className="min-h-screen p-4 sm:p-6 lg:p-8">
       {/* Header */}
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 sm:mb-8">
         <div>
-          <h1 className="text-4xl font-display gradient-text mb-2">Your Library</h1>
-          <p className="text-lightgray">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-display gradient-text mb-1 sm:mb-2">Your Library</h1>
+          <p className="text-sm sm:text-base text-lightgray">
             All your playlists and uploaded music in one place
           </p>
         </div>
         <button
           onClick={() => router.push('/upload')}
-          className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-primary to-green-600 rounded-full text-white font-semibold hover:shadow-lg hover:shadow-primary/50 transition-all"
+          className="flex items-center justify-center gap-2 px-5 sm:px-6 py-2.5 sm:py-3 bg-gradient-to-r from-primary to-green-600 rounded-full text-white font-semibold hover:shadow-lg hover:shadow-primary/50 transition-all text-sm sm:text-base"
         >
-          <Plus className="w-5 h-5" />
+          <Plus className="w-4 h-4 sm:w-5 sm:h-5" />
           <span>Upload Music</span>
         </button>
       </div>
@@ -73,7 +73,7 @@ export default function LibraryPage() {
         </div>
       ) : (
         /* Playlists Grid */
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
           {playlists.map((playlist) => (
             <div
               key={playlist.id}
@@ -116,8 +116,8 @@ export default function LibraryPage() {
                   {playlist.songs?.length || 0} song{playlist.songs?.length !== 1 ? 's' : ''}
                 </span>
                 <span className="text-lightgray">
-                  {new Date(playlist.createdAt).toLocaleDateString('en-US', { 
-                    month: 'short', 
+                  {new Date(playlist.createdAt).toLocaleDateString('en-US', {
+                    month: 'short',
                     day: 'numeric',
                     year: 'numeric'
                   })}

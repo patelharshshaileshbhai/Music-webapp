@@ -12,17 +12,21 @@
 
 const { execSync } = require('child_process');
 const path = require('path');
+const fs = require('fs');
 
-// Load environment variables from .env file
-require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
+// Load environment variables from .env file with override
+require('dotenv').config({
+  path: path.join(__dirname, '..', '.env'),
+  override: true  // Override existing env vars
+});
 
 function getDatabaseUrl() {
-  const provider = process.env.DATABASE_PROVIDER || 'supabase';
-  
+  const provider = (process.env.DATABASE_PROVIDER || 'supabase').toLowerCase().trim();
+
   console.log(`\n🗄️  Database Provider: ${provider.toUpperCase()}`);
-  
+
   let databaseUrl;
-  
+
   if (provider === 'neon') {
     databaseUrl = process.env.NEON_DATABASE_URL;
     if (!databaseUrl) {
@@ -39,18 +43,18 @@ function getDatabaseUrl() {
     console.error(`❌ Error: Invalid DATABASE_PROVIDER "${provider}". Must be "supabase" or "neon"`);
     process.exit(1);
   }
-  
+
   return databaseUrl;
 }
 
 function deployMigrations() {
   const databaseUrl = getDatabaseUrl();
-  
+
   // Set DATABASE_URL for Prisma
   process.env.DATABASE_URL = databaseUrl;
-  
+
   console.log('🚀 Deploying database migrations...\n');
-  
+
   try {
     // Run prisma migrate deploy
     execSync('npx prisma migrate deploy', {
@@ -58,7 +62,7 @@ function deployMigrations() {
       env: { ...process.env, DATABASE_URL: databaseUrl },
       cwd: path.join(__dirname, '..')
     });
-    
+
     console.log('\n✅ Migrations deployed successfully!\n');
   } catch (error) {
     console.error('\n❌ Migration deployment failed!');

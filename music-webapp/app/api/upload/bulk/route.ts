@@ -2,13 +2,13 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
-import { s3Helper } from '@/lib/s3'
+import { storageHelper } from '@/lib/storage'
 import { cacheHelper } from '@/lib/redis'
 
 export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions)
-    
+
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
@@ -37,12 +37,12 @@ export async function POST(request: NextRequest) {
     // Process each file
     for (let i = 0; i < files.length; i++) {
       const file = files[i]
-      
+
       try {
         // Validate file type
         const validAudioTypes = ['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/flac', 'audio/ogg']
         const validVideoTypes = ['video/mp4', 'video/webm']
-        
+
         if (!validAudioTypes.includes(file.type) && !validVideoTypes.includes(file.type)) {
           errors.push({ file: file.name, error: 'Invalid file type' })
           continue
@@ -50,28 +50,28 @@ export async function POST(request: NextRequest) {
 
         // Read file buffer
         const buffer = Buffer.from(await file.arrayBuffer())
-        
-        // Generate S3 key
+
+        // Generate storage key
         const fileType = validVideoTypes.includes(file.type) ? 'video' : 'audio'
-        const s3Key = s3Helper.generateFileKey(session.user.id, file.name, fileType)
-        
-        // Upload to S3
-        await s3Helper.uploadFile(s3Key, buffer, file.type)
-        
+        const storageKey = storageHelper.generateFileKey(session.user.id, file.name, fileType)
+
+        // Upload to storage (AWS S3 or Cloudinary based on STORAGE_PROVIDER)
+        const uploadedUrl = await storageHelper.uploadFile(storageKey, buffer, file.type)
+
         // Extract metadata from filename (basic parsing)
         const filename = file.name.replace(/\.[^/.]+$/, '')
         const parts = filename.split('-')
         const artist = parts[0]?.trim() || 'Unknown Artist'
         const title = parts[1]?.trim() || filename
-        
+
         // Create song record
         const song = await prisma.song.create({
           data: {
             title,
             artist,
             duration: 0, // Will be updated client-side
-            audioUrl: s3Key,
-            videoUrl: fileType === 'video' ? s3Key : null,
+            audioUrl: uploadedUrl,
+            videoUrl: fileType === 'video' ? uploadedUrl : null,
             fileSize: BigInt(file.size),
             format: file.type.split('/')[1],
             uploadedBy: session.user.id,

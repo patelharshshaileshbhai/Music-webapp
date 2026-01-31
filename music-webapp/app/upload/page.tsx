@@ -4,12 +4,14 @@ import { useState, useRef } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { Upload, X, Music, Check, AlertCircle, Loader } from 'lucide-react'
+import { useToast } from '@/components/Toast'
 
 export default function UploadPage() {
   const { data: session } = useSession()
   const router = useRouter()
   const fileInputRef = useRef<HTMLInputElement>(null)
-  
+  const toast = useToast()
+
   const [files, setFiles] = useState<File[]>([])
   const [isDragging, setIsDragging] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -36,8 +38,8 @@ export default function UploadPage() {
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault()
     setIsDragging(false)
-    
-    const droppedFiles = Array.from(e.dataTransfer.files).filter(file => 
+
+    const droppedFiles = Array.from(e.dataTransfer.files).filter(file =>
       file.type.startsWith('audio/') || file.type.startsWith('video/')
     )
     setFiles(prev => [...prev, ...droppedFiles])
@@ -55,11 +57,16 @@ export default function UploadPage() {
   }
 
   const handleUpload = async () => {
-    if (files.length === 0) return
+    if (files.length === 0) {
+      toast.warning('No files selected', 'Please add some files to upload')
+      return
+    }
 
     setUploading(true)
+    toast.info('Uploading...', `Processing ${files.length} file(s)`)
+
     const formData = new FormData()
-    
+
     files.forEach(file => formData.append('files', file))
     formData.append('playlistName', playlistName)
     formData.append('isPrivate', String(isPrivate))
@@ -74,12 +81,16 @@ export default function UploadPage() {
       setUploadResults(result)
 
       if (result.success) {
+        toast.success('Upload complete!', result.message)
         setTimeout(() => {
           router.push('/library')
         }, 2000)
+      } else {
+        toast.error('Upload failed', result.error || 'Please try again')
       }
     } catch (error) {
       console.error('Upload error:', error)
+      toast.error('Upload failed', 'Network error occurred')
       setUploadResults({ error: 'Upload failed' })
     } finally {
       setUploading(false)
@@ -95,12 +106,12 @@ export default function UploadPage() {
   }
 
   return (
-    <div className="min-h-screen p-8">
+    <div className="min-h-screen p-4 sm:p-6 lg:p-8">
       <div className="max-w-4xl mx-auto">
         {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-4xl font-display gradient-text mb-2">Upload Music</h1>
-          <p className="text-lightgray">
+        <div className="mb-6 sm:mb-8">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-display gradient-text mb-2">Upload Music</h1>
+          <p className="text-sm sm:text-base text-lightgray">
             Upload your audio and video files to create your personal music library
           </p>
         </div>
@@ -136,11 +147,10 @@ export default function UploadPage() {
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          className={`relative border-2 border-dashed rounded-3xl p-12 text-center transition-all ${
-            isDragging
-              ? 'border-primary bg-primary/10'
-              : 'border-white/20 bg-white/5 hover:bg-white/10'
-          }`}
+          className={`relative border-2 border-dashed rounded-3xl p-12 text-center transition-all ${isDragging
+            ? 'border-primary bg-primary/10'
+            : 'border-white/20 bg-white/5 hover:bg-white/10'
+            }`}
         >
           <input
             ref={fileInputRef}
@@ -226,11 +236,10 @@ export default function UploadPage() {
 
         {/* Upload Results */}
         {uploadResults && (
-          <div className={`mt-6 p-6 rounded-xl border ${
-            uploadResults.success
-              ? 'bg-green-500/10 border-green-500/30'
-              : 'bg-red-500/10 border-red-500/30'
-          }`}>
+          <div className={`mt-6 p-6 rounded-xl border ${uploadResults.success
+            ? 'bg-green-500/10 border-green-500/30'
+            : 'bg-red-500/10 border-red-500/30'
+            }`}>
             <div className="flex items-start gap-3">
               {uploadResults.success ? (
                 <Check className="w-6 h-6 text-green-500 flex-shrink-0 mt-0.5" />
@@ -238,9 +247,8 @@ export default function UploadPage() {
                 <AlertCircle className="w-6 h-6 text-red-500 flex-shrink-0 mt-0.5" />
               )}
               <div className="flex-1">
-                <p className={`font-semibold mb-2 ${
-                  uploadResults.success ? 'text-green-500' : 'text-red-500'
-                }`}>
+                <p className={`font-semibold mb-2 ${uploadResults.success ? 'text-green-500' : 'text-red-500'
+                  }`}>
                   {uploadResults.message || uploadResults.error}
                 </p>
                 {uploadResults.uploadedSongs && uploadResults.uploadedSongs.length > 0 && (

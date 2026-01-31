@@ -20,18 +20,23 @@ export const authOptions: NextAuthOptions = {
   ],
   callbacks: {
     async session({ session, user }) {
-      if (session.user) {
-        session.user.id = user.id
+      if (session.user && user) {
+        (session.user as any).id = user.id
       }
       return session
     },
     async signIn({ user, account, profile }) {
       if (account?.provider === 'google' && profile?.email) {
-        // Store Google ID for reference
-        await prisma.user.update({
-          where: { id: user.id },
-          data: { googleId: account.providerAccountId },
-        })
+        try {
+          // Store Google ID for reference - use upsert to handle case where user may not exist yet
+          await prisma.user.updateMany({
+            where: { email: profile.email },
+            data: { googleId: account.providerAccountId },
+          })
+        } catch (error) {
+          // Ignore errors - the PrismaAdapter will handle user creation
+          console.log('Note: Could not update googleId, user may be new')
+        }
       }
       return true
     },

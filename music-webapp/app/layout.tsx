@@ -1,7 +1,7 @@
 import './globals.css'
 import { Inter } from 'next/font/google'
 import Providers from './providers'
-import Sidebar from '@/components/Sidebar'
+import Sidebar, { MobileMenuProvider, MobileHeader, MobileSidebar, BottomNavigation } from '@/components/Sidebar'
 import Player from '@/components/Player'
 
 const inter = Inter({ subsets: ['latin'] })
@@ -18,15 +18,34 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
+      <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+      </head>
       <body className={inter.className}>
         <Providers>
-          <div className="flex h-screen overflow-hidden">
-            <Sidebar />
-            <main className="flex-1 overflow-y-auto pb-32">
-              {children}
-            </main>
-          </div>
-          <Player />
+          <MobileMenuProvider>
+            {/* Mobile Header */}
+            <MobileHeader />
+
+            {/* Mobile Sidebar Overlay */}
+            <MobileSidebar />
+
+            <div className="flex h-screen overflow-hidden">
+              {/* Desktop Sidebar */}
+              <Sidebar />
+
+              {/* Main Content */}
+              <main className="flex-1 overflow-y-auto pt-16 lg:pt-0 pb-40 lg:pb-32">
+                {children}
+              </main>
+            </div>
+
+            {/* Bottom Navigation for Mobile */}
+            <BottomNavigation />
+
+            {/* Player */}
+            <Player />
+          </MobileMenuProvider>
         </Providers>
       </body>
     </html>

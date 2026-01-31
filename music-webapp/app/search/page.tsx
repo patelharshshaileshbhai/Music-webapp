@@ -30,7 +30,7 @@ export default function SearchPage() {
 
       const response = await fetch(`/api/search?${params}`)
       const data = await response.json()
-      
+
       setResults(data.songs || [])
       setFilters(data.filters || { genres: [], artists: [] })
     } catch (error) {
@@ -47,11 +47,11 @@ export default function SearchPage() {
   }
 
   return (
-    <div className="min-h-screen p-8">
+    <div className="min-h-screen p-4 sm:p-6 lg:p-8">
       {/* Search Header */}
-      <div className="mb-8">
-        <h1 className="text-4xl font-display gradient-text mb-6">Search Music</h1>
-        
+      <div className="mb-6 sm:mb-8">
+        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-display gradient-text mb-4 sm:mb-6">Search Music</h1>
+
         {/* Search Bar */}
         <div className="relative mb-4">
           <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-6 h-6 text-lightgray" />
@@ -65,7 +65,7 @@ export default function SearchPage() {
         </div>
 
         {/* Filter Controls */}
-        <div className="flex items-center gap-4 flex-wrap">
+        <div className="flex items-center gap-2 sm:gap-4 flex-wrap">
           <button
             onClick={() => setShowFilters(!showFilters)}
             className="flex items-center gap-2 px-4 py-2 bg-white/5 border border-white/10 rounded-full text-lightgray hover:text-white hover:bg-white/10 transition-all"
@@ -127,11 +127,10 @@ export default function SearchPage() {
                     <button
                       key={genre}
                       onClick={() => setSelectedGenre(genre === selectedGenre ? '' : genre)}
-                      className={`px-4 py-2 rounded-full text-sm transition-all ${
-                        selectedGenre === genre
+                      className={`px-4 py-2 rounded-full text-sm transition-all ${selectedGenre === genre
                           ? 'bg-primary text-white'
                           : 'bg-white/5 text-lightgray hover:bg-white/10 hover:text-white'
-                      }`}
+                        }`}
                     >
                       {genre}
                     </button>
@@ -147,11 +146,10 @@ export default function SearchPage() {
                     <button
                       key={artist}
                       onClick={() => setSelectedArtist(artist === selectedArtist ? '' : artist)}
-                      className={`px-4 py-2 rounded-full text-sm transition-all ${
-                        selectedArtist === artist
+                      className={`px-4 py-2 rounded-full text-sm transition-all ${selectedArtist === artist
                           ? 'bg-primary text-white'
                           : 'bg-white/5 text-lightgray hover:bg-white/10 hover:text-white'
-                      }`}
+                        }`}
                     >
                       {artist}
                     </button>
@@ -171,8 +169,8 @@ export default function SearchPage() {
           </div>
         ) : results.length > 0 ? (
           <>
-            <p className="text-lightgray mb-6">{results.length} results found</p>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <p className="text-sm sm:text-base text-lightgray mb-4 sm:mb-6">{results.length} results found</p>
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
               {results.map((song) => (
                 <div
                   key={song.id}

@@ -4,71 +4,155 @@ const globalForRedis = globalThis as unknown as {
   redis: Redis | undefined
 }
 
-export const redis =
-  globalForRedis.redis ??
-  new Redis(process.env.REDIS_URL!, {
-    maxRetriesPerRequest: 3,
-    enableReadyCheck: false,
-    lazyConnect: true,
-  })
+// Check if Redis URL is configured properly
+const isRedisConfigured = () => {
+  const url = process.env.REDIS_URL
+  // Check for common placeholder patterns
+  return url &&
+    !url.includes('redis-12345') &&
+    !url.includes('password@redis') &&
+    !url.includes('your-redis')
+}
 
-if (process.env.NODE_ENV !== 'production') globalForRedis.redis = redis
+// Create Redis instance only if properly configured
+const createRedisClient = (): Redis | null => {
+  if (!isRedisConfigured()) {
+    console.warn('Redis not configured, caching disabled')
+    return null
+  }
 
-// Cache helper functions
+  try {
+    return new Redis(process.env.REDIS_URL!, {
+      maxRetriesPerRequest: 3,
+      enableReadyCheck: false,
+      lazyConnect: true,
+    })
+  } catch (error) {
+    console.warn('Failed to create Redis client:', error)
+    return null
+  }
+}
+
+export const redis = globalForRedis.redis ?? createRedisClient()
+
+if (process.env.NODE_ENV !== 'production' && redis) {
+  globalForRedis.redis = redis
+}
+
+// Cache helper functions with fallback for when Redis is not available
 export const cacheHelper = {
   // Cache song data
   async cacheSong(songId: string, data: any, ttl: number = 3600) {
-    await redis.setex(`song:${songId}`, ttl, JSON.stringify(data))
+    if (!redis) return
+    try {
+      await redis.setex(`song:${songId}`, ttl, JSON.stringify(data))
+    } catch (error) {
+      console.warn('Redis cache error:', error)
+    }
   },
 
   async getCachedSong(songId: string) {
-    const cached = await redis.get(`song:${songId}`)
-    return cached ? JSON.parse(cached) : null
+    if (!redis) return null
+    try {
+      const cached = await redis.get(`song:${songId}`)
+      return cached ? JSON.parse(cached) : null
+    } catch (error) {
+      console.warn('Redis get error:', error)
+      return null
+    }
   },
 
   // Cache playlist data
   async cachePlaylist(playlistId: string, data: any, ttl: number = 1800) {
-    await redis.setex(`playlist:${playlistId}`, ttl, JSON.stringify(data))
+    if (!redis) return
+    try {
+      await redis.setex(`playlist:${playlistId}`, ttl, JSON.stringify(data))
+    } catch (error) {
+      console.warn('Redis cache error:', error)
+    }
   },
 
   async getCachedPlaylist(playlistId: string) {
-    const cached = await redis.get(`playlist:${playlistId}`)
-    return cached ? JSON.parse(cached) : null
+    if (!redis) return null
+    try {
+      const cached = await redis.get(`playlist:${playlistId}`)
+      return cached ? JSON.parse(cached) : null
+    } catch (error) {
+      console.warn('Redis get error:', error)
+      return null
+    }
   },
 
   // Cache search results
   async cacheSearchResults(query: string, data: any, ttl: number = 600) {
-    await redis.setex(`search:${query}`, ttl, JSON.stringify(data))
+    if (!redis) return
+    try {
+      await redis.setex(`search:${query}`, ttl, JSON.stringify(data))
+    } catch (error) {
+      console.warn('Redis cache error:', error)
+    }
   },
 
   async getCachedSearchResults(query: string) {
-    const cached = await redis.get(`search:${query}`)
-    return cached ? JSON.parse(cached) : null
+    if (!redis) return null
+    try {
+      const cached = await redis.get(`search:${query}`)
+      return cached ? JSON.parse(cached) : null
+    } catch (error) {
+      console.warn('Redis get error:', error)
+      return null
+    }
   },
 
   // Increment play count
   async incrementPlayCount(songId: string) {
-    await redis.incr(`plays:${songId}`)
+    if (!redis) return
+    try {
+      await redis.incr(`plays:${songId}`)
+    } catch (error) {
+      console.warn('Redis incr error:', error)
+    }
   },
 
   async getPlayCount(songId: string) {
-    const count = await redis.get(`plays:${songId}`)
-    return count ? parseInt(count) : 0
+    if (!redis) return 0
+    try {
+      const count = await redis.get(`plays:${songId}`)
+      return count ? parseInt(count) : 0
+    } catch (error) {
+      console.warn('Redis get error:', error)
+      return 0
+    }
   },
 
   // Invalidate cache
   async invalidateSong(songId: string) {
-    await redis.del(`song:${songId}`)
+    if (!redis) return
+    try {
+      await redis.del(`song:${songId}`)
+    } catch (error) {
+      console.warn('Redis del error:', error)
+    }
   },
 
   async invalidatePlaylist(playlistId: string) {
-    await redis.del(`playlist:${playlistId}`)
+    if (!redis) return
+    try {
+      await redis.del(`playlist:${playlistId}`)
+    } catch (error) {
+      console.warn('Redis del error:', error)
+    }
   },
 
   async invalidateUserCache(userId: string) {
-    const keys = await redis.keys(`user:${userId}:*`)
-    if (keys.length > 0) {
-      await redis.del(...keys)
+    if (!redis) return
+    try {
+      const keys = await redis.keys(`user:${userId}:*`)
+      if (keys.length > 0) {
+        await redis.del(...keys)
+      }
+    } catch (error) {
+      console.warn('Redis invalidate error:', error)
     }
   },
 }
