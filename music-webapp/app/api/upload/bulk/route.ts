@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { storageHelper } from '@/lib/storage'
 import { cacheHelper } from '@/lib/redis'
+import { serializeData } from '@/lib/serialize'
 
 export async function POST(request: NextRequest) {
   try {
@@ -107,13 +108,13 @@ export async function POST(request: NextRequest) {
     // Invalidate user cache
     await cacheHelper.invalidateUserCache(session.user.id)
 
-    return NextResponse.json({
+    return NextResponse.json(serializeData({
       success: true,
       playlist,
       uploadedSongs,
       errors,
       message: `Successfully uploaded ${uploadedSongs.length} out of ${files.length} files`,
-    })
+    }))
 
   } catch (error) {
     console.error('Bulk upload error:', error)

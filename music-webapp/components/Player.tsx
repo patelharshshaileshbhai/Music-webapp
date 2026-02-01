@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import {
   Play,
   Pause,
@@ -16,31 +16,34 @@ import {
   ChevronUp,
   Music
 } from 'lucide-react'
+import { usePlayer } from '@/lib/PlayerContext'
 
 export default function Player() {
-  const [isPlaying, setIsPlaying] = useState(false)
-  const [currentTime, setCurrentTime] = useState(0)
-  const [duration, setDuration] = useState(0)
-  const [volume, setVolume] = useState(1)
-  const [isMuted, setIsMuted] = useState(false)
-  const [isLiked, setIsLiked] = useState(false)
-  const [isRepeat, setIsRepeat] = useState(false)
-  const [isShuffle, setIsShuffle] = useState(false)
+  const {
+    currentSong,
+    isPlaying,
+    currentTime,
+    duration,
+    volume,
+    isMuted,
+    isRepeat,
+    isShuffle,
+    togglePlay,
+    nextSong,
+    prevSong,
+    seek,
+    setVolume,
+    toggleMute,
+    toggleRepeat,
+    toggleShuffle,
+    audioRef,
+    setCurrentTime,
+    setDuration,
+  } = usePlayer()
+
   const [isVisible, setIsVisible] = useState(true)
   const [isExpanded, setIsExpanded] = useState(false)
-
-  const audioRef = useRef<HTMLAudioElement>(null)
-
-  const togglePlay = () => {
-    if (audioRef.current) {
-      if (isPlaying) {
-        audioRef.current.pause()
-      } else {
-        audioRef.current.play()
-      }
-      setIsPlaying(!isPlaying)
-    }
-  }
+  const [isLiked, setIsLiked] = useState(false)
 
   const handleTimeUpdate = () => {
     if (audioRef.current) {
@@ -54,40 +57,32 @@ export default function Player() {
     }
   }
 
+  const handleEnded = () => {
+    if (isRepeat) {
+      if (audioRef.current) {
+        audioRef.current.currentTime = 0
+        audioRef.current.play()
+      }
+    } else {
+      nextSong()
+    }
+  }
+
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
     const time = parseFloat(e.target.value)
-    if (audioRef.current) {
-      audioRef.current.currentTime = time
-      setCurrentTime(time)
-    }
+    seek(time)
   }
 
   const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const vol = parseFloat(e.target.value)
     setVolume(vol)
-    if (audioRef.current) {
-      audioRef.current.volume = vol
-    }
-  }
-
-  const toggleMute = () => {
-    if (audioRef.current) {
-      audioRef.current.muted = !isMuted
-      setIsMuted(!isMuted)
-    }
   }
 
   const formatTime = (time: number) => {
+    if (!time || isNaN(time)) return '0:00'
     const minutes = Math.floor(time / 60)
     const seconds = Math.floor(time % 60)
     return `${minutes}:${seconds.toString().padStart(2, '0')}`
-  }
-
-  // Mock current song data - replace with actual player state
-  const currentSong = {
-    title: 'Select a song to play',
-    artist: 'No song playing',
-    coverUrl: null,
   }
 
   // Show minimized player button when hidden
@@ -105,14 +100,16 @@ export default function Player() {
 
   return (
     <>
+      {/* Hidden Audio Element */}
+      <audio
+        ref={audioRef}
+        onTimeUpdate={handleTimeUpdate}
+        onLoadedMetadata={handleLoadedMetadata}
+        onEnded={handleEnded}
+      />
+
       {/* Mobile Mini Player */}
       <div className="lg:hidden fixed bottom-16 left-0 right-0 bg-black/95 backdrop-blur-xl border-t border-white/10 z-40">
-        <audio
-          ref={audioRef}
-          onTimeUpdate={handleTimeUpdate}
-          onLoadedMetadata={handleLoadedMetadata}
-        />
-
         {/* Progress Bar */}
         <div className="h-1 bg-white/10">
           <div
@@ -128,7 +125,7 @@ export default function Player() {
               onClick={() => setIsExpanded(true)}
               className="w-12 h-12 rounded-lg bg-gradient-to-br from-primary/20 to-purple-500/20 flex items-center justify-center border border-white/10 flex-shrink-0"
             >
-              {currentSong.coverUrl ? (
+              {currentSong?.coverUrl ? (
                 <img src={currentSong.coverUrl} alt="" className="w-full h-full rounded-lg object-cover" />
               ) : (
                 <Music className="w-6 h-6 text-white/50" />
@@ -137,8 +134,12 @@ export default function Player() {
 
             {/* Song Info */}
             <div className="flex-1 min-w-0" onClick={() => setIsExpanded(true)}>
-              <p className="text-white font-medium text-sm truncate">{currentSong.title}</p>
-              <p className="text-lightgray text-xs truncate">{currentSong.artist}</p>
+              <p className="text-white font-medium text-sm truncate">
+                {currentSong?.title || 'Select a song to play'}
+              </p>
+              <p className="text-lightgray text-xs truncate">
+                {currentSong?.artist || 'No song playing'}
+              </p>
             </div>
 
             {/* Controls */}
@@ -152,6 +153,7 @@ export default function Player() {
               <button
                 onClick={togglePlay}
                 className="p-2 rounded-full bg-primary text-white"
+                disabled={!currentSong}
               >
                 {isPlaying ? (
                   <Pause className="w-5 h-5" />
@@ -184,7 +186,7 @@ export default function Player() {
           {/* Album Art */}
           <div className="flex-1 flex items-center justify-center p-8">
             <div className="w-full max-w-sm aspect-square rounded-2xl bg-gradient-to-br from-primary/30 to-purple-500/30 flex items-center justify-center border border-white/10 shadow-2xl">
-              {currentSong.coverUrl ? (
+              {currentSong?.coverUrl ? (
                 <img src={currentSong.coverUrl} alt="" className="w-full h-full rounded-2xl object-cover" />
               ) : (
                 <div className="flex gap-2">
@@ -200,8 +202,12 @@ export default function Player() {
           <div className="px-8 mb-4">
             <div className="flex items-center justify-between">
               <div className="min-w-0 flex-1">
-                <p className="text-white font-bold text-xl truncate">{currentSong.title}</p>
-                <p className="text-lightgray text-base truncate">{currentSong.artist}</p>
+                <p className="text-white font-bold text-xl truncate">
+                  {currentSong?.title || 'Select a song'}
+                </p>
+                <p className="text-lightgray text-base truncate">
+                  {currentSong?.artist || 'No artist'}
+                </p>
               </div>
               <button
                 onClick={() => setIsLiked(!isLiked)}
@@ -232,17 +238,18 @@ export default function Player() {
           <div className="px-8 pb-12">
             <div className="flex items-center justify-between">
               <button
-                onClick={() => setIsShuffle(!isShuffle)}
+                onClick={toggleShuffle}
                 className={`p-3 ${isShuffle ? 'text-primary' : 'text-lightgray'}`}
               >
                 <Shuffle className="w-6 h-6" />
               </button>
-              <button className="p-3 text-white">
+              <button onClick={prevSong} className="p-3 text-white">
                 <SkipBack className="w-8 h-8" />
               </button>
               <button
                 onClick={togglePlay}
                 className="p-5 rounded-full bg-white text-black"
+                disabled={!currentSong}
               >
                 {isPlaying ? (
                   <Pause className="w-8 h-8" />
@@ -250,11 +257,11 @@ export default function Player() {
                   <Play className="w-8 h-8 ml-1" />
                 )}
               </button>
-              <button className="p-3 text-white">
+              <button onClick={nextSong} className="p-3 text-white">
                 <SkipForward className="w-8 h-8" />
               </button>
               <button
-                onClick={() => setIsRepeat(!isRepeat)}
+                onClick={toggleRepeat}
                 className={`p-3 ${isRepeat ? 'text-primary' : 'text-lightgray'}`}
               >
                 <Repeat className="w-6 h-6" />
@@ -266,12 +273,6 @@ export default function Player() {
 
       {/* Desktop Player */}
       <div className="hidden lg:block fixed bottom-0 left-0 right-0 bg-black/95 backdrop-blur-xl border-t border-white/10 player-shadow z-50">
-        <audio
-          ref={audioRef}
-          onTimeUpdate={handleTimeUpdate}
-          onLoadedMetadata={handleLoadedMetadata}
-        />
-
         {/* Close Button */}
         <button
           onClick={() => setIsVisible(false)}
@@ -304,7 +305,7 @@ export default function Player() {
             {/* Now Playing Info */}
             <div className="flex items-center gap-4 w-1/3">
               <div className="w-14 h-14 rounded-lg bg-gradient-to-br from-primary/20 to-purple-500/20 flex items-center justify-center border border-white/10">
-                {currentSong.coverUrl ? (
+                {currentSong?.coverUrl ? (
                   <img src={currentSong.coverUrl} alt="" className="w-full h-full rounded-lg object-cover" />
                 ) : (
                   <div className="flex gap-1">
@@ -315,8 +316,12 @@ export default function Player() {
                 )}
               </div>
               <div className="min-w-0">
-                <p className="text-white font-medium truncate">{currentSong.title}</p>
-                <p className="text-lightgray text-sm truncate">{currentSong.artist}</p>
+                <p className="text-white font-medium truncate">
+                  {currentSong?.title || 'Select a song to play'}
+                </p>
+                <p className="text-lightgray text-sm truncate">
+                  {currentSong?.artist || 'No song playing'}
+                </p>
               </div>
               <button
                 onClick={() => setIsLiked(!isLiked)}
@@ -331,20 +336,24 @@ export default function Player() {
             <div className="flex flex-col items-center gap-2 w-1/3">
               <div className="flex items-center gap-4">
                 <button
-                  onClick={() => setIsShuffle(!isShuffle)}
+                  onClick={toggleShuffle}
                   className={`p-2 rounded-full transition-all ${isShuffle ? 'text-primary bg-primary/20' : 'text-lightgray hover:text-white hover:bg-white/10'
                     }`}
                 >
                   <Shuffle className="w-4 h-4" />
                 </button>
 
-                <button className="p-2 text-lightgray hover:text-white hover:bg-white/10 rounded-full transition-all">
+                <button
+                  onClick={prevSong}
+                  className="p-2 text-lightgray hover:text-white hover:bg-white/10 rounded-full transition-all"
+                >
                   <SkipBack className="w-5 h-5" />
                 </button>
 
                 <button
                   onClick={togglePlay}
-                  className="p-4 rounded-full bg-gradient-to-r from-primary to-green-600 text-white hover:scale-110 transition-transform glow-primary"
+                  className="p-4 rounded-full bg-gradient-to-r from-primary to-green-600 text-white hover:scale-110 transition-transform glow-primary disabled:opacity-50"
+                  disabled={!currentSong}
                 >
                   {isPlaying ? (
                     <Pause className="w-6 h-6" />
@@ -353,12 +362,15 @@ export default function Player() {
                   )}
                 </button>
 
-                <button className="p-2 text-lightgray hover:text-white hover:bg-white/10 rounded-full transition-all">
+                <button
+                  onClick={nextSong}
+                  className="p-2 text-lightgray hover:text-white hover:bg-white/10 rounded-full transition-all"
+                >
                   <SkipForward className="w-5 h-5" />
                 </button>
 
                 <button
-                  onClick={() => setIsRepeat(!isRepeat)}
+                  onClick={toggleRepeat}
                   className={`p-2 rounded-full transition-all ${isRepeat ? 'text-primary bg-primary/20' : 'text-lightgray hover:text-white hover:bg-white/10'
                     }`}
                 >

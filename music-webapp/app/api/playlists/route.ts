@@ -3,11 +3,12 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { cacheHelper } from '@/lib/redis'
+import { serializeData } from '@/lib/serialize'
 
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions)
-    
+
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
@@ -34,7 +35,7 @@ export async function GET(request: NextRequest) {
       orderBy: { createdAt: 'desc' },
     })
 
-    return NextResponse.json({ playlists })
+    return NextResponse.json(serializeData({ playlists }))
 
   } catch (error) {
     console.error('Get playlists error:', error)
@@ -48,7 +49,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions)
-    
+
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
@@ -67,7 +68,7 @@ export async function POST(request: NextRequest) {
 
     await cacheHelper.invalidateUserCache(session.user.id)
 
-    return NextResponse.json({ playlist })
+    return NextResponse.json(serializeData({ playlist }))
 
   } catch (error) {
     console.error('Create playlist error:', error)
